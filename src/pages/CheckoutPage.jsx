@@ -1,61 +1,43 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { Navigate, Link } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, Check, CheckCircle2, Lock, ShieldCheck, Smartphone, CreditCard, Landmark } from 'lucide-react';
-import { formatINR } from '../data/catalog';
-import { useStore } from '../context/StoreContext';
-import { payWithRazorpay, getPaymentMode } from '../lib/razorpay';
-import OrderSummary, { card, summarize } from '../components/PriceDetails';
+import { Alert, Button, Checkbox, Empty, Form, Input, Result, Select, Steps } from 'antd';
+import { ArrowLeft, ArrowRight, Lock, ShieldCheck, Smartphone, CreditCard, Landmark } from 'lucide-react';
+import { formatINR } from '@/utils/pricing';
+import { useStore } from '@/context/StoreContext';
+import { saveOrder } from '@/data/orderStore';
+import { payWithRazorpay, isRazorpayConfigured } from '@/services/razorpay';
+import OrderSummary, { card, summarize } from '@/components/cart/OrderSummary';
 
-const STATES = ['Andhra Pradesh','Karnataka','Kerala','Tamil Nadu','Telangana','Puducherry','Maharashtra','Gujarat','Rajasthan','Delhi','Uttar Pradesh','West Bengal','Odisha','Madhya Pradesh','Punjab','Haryana','Bihar','Assam','Goa','Other'];
-const STEPS = ['Shipping', 'Payment', 'Review'];
+const STATES = ['Andhra Pradesh','Karnataka','Kerala','Tamil Nadu','Telangana','Puducherry','Maharashtra','Gujarat','Rajasthan','Delhi','Uttar Pradesh','West Bengal','Odisha','Madhya Pradesh','Punjab','Haryana','Bihar','Assam','Goa','Other'].map((s) => ({ value: s }));
 const SAVED = 'aurum-address';
-
-const primary =
-  'flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-dark text-sm font-bold text-white hover:bg-accent active:scale-[0.99] disabled:opacity-60 transition';
-
-function Field({ label, children, className = '' }) {
-  return (
-    <label className={`block rounded-2xl border border-black/10 bg-white px-4 pb-2.5 pt-2 focus-within:border-dark ${className}`}>
-      <span className="block text-xs text-ink/50">{label}</span>
-      {children}
-    </label>
-  );
-}
-const inp = 'w-full bg-transparent text-sm placeholder:text-ink/35 focus:outline-none';
+const big = { height: 56, borderRadius: 16, fontWeight: 700 };
 
 export default function CheckoutPage() {
   const { user, cart, clearCart } = useStore();
+  const [form] = Form.useForm();
   const saved = (() => {
     try { return JSON.parse(localStorage.getItem(SAVED) || 'null'); } catch { return null; }
   })();
-  const [step, setStep] = useState(1);
-  const [a, setA] = useState({
-    email: user?.email || '',
-    name: user?.name || '',
-    phone: (user?.phone || '').replace(/\D/g, '').slice(-10),
-    line1: '', line2: '', city: '', state: 'Tamil Nadu', pin: '', country: 'India',
-    ...(saved || {}),
-  });
+
+  const [step, setStep] = useState(0); // 0 shipping, 1 payment, 2 review
+  const [addr, setAddr] = useState(null);
   const [save, setSave] = useState(true);
-  const [mode, setMode] = useState('checking');
   const [paying, setPaying] = useState(false);
   const [payError, setPayError] = useState('');
   const [doneOrder, setDoneOrder] = useState(null);
 
-  useEffect(() => { getPaymentMode().then(setMode); }, []);
-
   if (!user && !doneOrder) return <Navigate to="/auth" replace />;
 
   const { total } = summarize(cart);
-  const set = (k) => (e) => setA((x) => ({ ...x, [k]: e.target.value }));
+  const configured = isRazorpayConfigured();
 
-  const toPayment = (e) => {
-    e.preventDefault();
+  const toPayment = (values) => {
+    setAddr(values);
     try {
-      if (save) localStorage.setItem(SAVED, JSON.stringify(a));
+      if (save) localStorage.setItem(SAVED, JSON.stringify(values));
       else localStorage.removeItem(SAVED);
     } catch { /* storage unavailable */ }
-    setStep(2);
+    setStep(1);
   };
 
   const pay = async () => {
@@ -65,8 +47,18 @@ export default function CheckoutPage() {
       await payWithRazorpay({
         cart,
         user,
-        address: { name: a.name, phone: a.phone, address: `${a.line1} ${a.line2}`.trim(), city: a.city, pincode: a.pin },
+        address: { name: addr.name, phone: addr.phone, address: `${addr.line1} ${addr.line2 || ''}`.trim(), city: addr.city, pincode: addr.pin },
         onSuccess: (v) => {
+          saveOrder({
+            id: `#${String(v.paymentId || v.orderId).slice(-8).toUpperCase()}`,
+            date: new Date().toISOString(),
+            customer: addr.name,
+            product: cart[0].product.name + (cart.length > 1 ? ` +${cart.length - 1} more` : ''),
+            qty: cart.reduce((n, i) => n + i.quantity, 0),
+            amount: v.amount,
+            payment: 'Razorpay',
+            status: 'Paid',
+          });
           setDoneOrder({ orderNo: v.orderId, paymentId: v.paymentId, amount: v.amount });
           clearCart();
           setPaying(false);
@@ -80,41 +72,41 @@ export default function CheckoutPage() {
     }
   };
 
-  const Notice = () => (
+  const notice = (
     <>
-      {mode === 'none' && (
-        <div role="alert" className="mt-5 rounded-2xl bg-[#fff6e0] px-4 py-3 text-sm">
-          <p className="font-semibold">Razorpay keys are missing, so the payment window cannot open.</p>
-          <p className="mt-1 text-xs text-ink/65">
-            Quick test: create <code>.env.local</code> with <code>VITE_RAZORPAY_KEY_ID=rzp_test_YourKeyId</code> and restart <code>npm run dev</code>.
-            For server verification, add the keys to <code>.env</code> and run <code>npm run dev:all</code>.
-          </p>
-        </div>
+      {!configured && (
+        <Alert
+          className="mt-5"
+          type="warning"
+          showIcon
+          title="Razorpay key is missing, so the payment window cannot open."
+          description={<>Create a file named <code>.env.local</code> with <code>VITE_RAZORPAY_KEY_ID=rzp_test_YourKeyId</code> and restart <code>npm run dev</code>.</>}
+        />
       )}
-      {mode === 'client' && <p className="mt-5 text-xs text-ink/55">Test mode: the payment window opens, but the server does not verify the payment.</p>}
-      {payError && <p role="alert" className="mt-4 text-sm text-sale">{payError}</p>}
+      {configured && <p className="mt-5 text-xs text-ink/55">Payments are not verified by a server in this version.</p>}
+      {payError && <Alert className="mt-4" type="error" showIcon title={payError} />}
     </>
   );
 
   if (doneOrder) {
     return (
-      <div className="max-w-[640px] mx-auto px-4 py-20 text-center">
-        <CheckCircle2 className="mx-auto h-16 w-16 text-emerald-600" />
-        <h1 className="mt-5 text-4xl">Order placed</h1>
-        <p className="mt-3 text-sm text-ink/60">
-          Order {doneOrder.orderNo} · {formatINR(doneOrder.amount)} paid · Payment ID {doneOrder.paymentId}
-        </p>
-        <p className="mt-1 text-sm text-ink/60">Insured delivery is being scheduled. A confirmation goes to {user?.email}.</p>
-        <Link to="/" className="mt-8 inline-flex h-12 items-center rounded-full bg-dark px-8 text-sm font-bold text-white hover:bg-accent">Continue shopping</Link>
+      <div className="max-w-[640px] mx-auto px-4 py-16">
+        <Result
+          status="success"
+          title="Order placed"
+          subTitle={`Order ${doneOrder.orderNo} · ${formatINR(doneOrder.amount)} paid · Payment ID ${doneOrder.paymentId}`}
+          extra={<Link to="/" className="inline-flex h-12 items-center rounded-full bg-dark px-8 text-sm font-bold text-white hover:bg-accent">Continue shopping</Link>}
+        />
       </div>
     );
   }
 
   if (cart.length === 0) {
     return (
-      <div className="max-w-[640px] mx-auto px-4 py-20 text-center">
-        <h1 className="text-4xl">Your cart is empty</h1>
-        <Link to="/catalog" className="mt-8 inline-flex h-12 items-center rounded-full bg-dark px-8 text-sm font-bold text-white hover:bg-accent">Shop now</Link>
+      <div className="max-w-[640px] mx-auto px-4 py-20">
+        <Empty description="Your cart is empty">
+          <Link to="/catalog" className="inline-flex h-12 items-center rounded-full bg-dark px-8 text-sm font-bold text-white hover:bg-accent">Shop now</Link>
+        </Empty>
       </div>
     );
   }
@@ -131,59 +123,47 @@ export default function CheckoutPage() {
       <div className="mt-8 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_400px] gap-10 items-start">
         <div className="max-w-[640px]">
           <h1 className="text-5xl">Checkout</h1>
+          <Steps className="!mt-6" size="small" current={step} items={[{ title: 'Shipping' }, { title: 'Payment' }, { title: 'Review' }]} />
 
-          <ol className="mt-6 flex items-center gap-3 text-sm">
-            {STEPS.map((s, i) => {
-              const n = i + 1;
-              const on = step === n;
-              const done = step > n;
-              return (
-                <React.Fragment key={s}>
-                  <li className="flex items-center gap-2">
-                    <span className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold ${on || done ? 'bg-dark text-white' : 'border border-black/25 text-ink/50'}`}>
-                      {done ? <Check className="h-4 w-4" /> : n}
-                    </span>
-                    <span className={on ? 'font-semibold' : 'text-ink/55'}>{s}</span>
-                  </li>
-                  {n < 3 && <span className="h-px flex-1 bg-black/15" />}
-                </React.Fragment>
-              );
-            })}
-          </ol>
+          {step === 0 && (
+            <Form
+              form={form}
+              layout="vertical"
+              size="large"
+              requiredMark={false}
+              onFinish={toPayment}
+              className="!mt-9"
+              initialValues={{
+                email: user?.email || '', name: user?.name || '', phone: (user?.phone || '').replace(/\D/g, '').slice(-10),
+                state: 'Tamil Nadu', country: 'India', ...(saved || {}),
+              }}
+            >
+              <h2 className="!text-2xl !font-bold !tracking-tight mb-4">Contact information</h2>
+              <Form.Item label="Email address" name="email" rules={[{ required: true, type: 'email', message: 'Enter a valid email' }]}>
+                <Input placeholder="youremail@example.com" />
+              </Form.Item>
 
-          {step === 1 && (
-            <form onSubmit={toPayment} className="mt-9">
-              <h2 className="!text-2xl !font-bold !tracking-tight">Contact information</h2>
-              <Field label="Email address" className="mt-4">
-                <input required type="email" className={inp} placeholder="youremail@example.com" value={a.email} onChange={set('email')} />
-              </Field>
-
-              <h2 className="mt-9 !text-2xl !font-bold !tracking-tight">Shipping address</h2>
-              <div className="mt-4 grid grid-cols-2 gap-4">
-                <Field label="Full name" className="col-span-2"><input required className={inp} value={a.name} onChange={set('name')} /></Field>
-                <Field label="Mobile number" className="col-span-2"><input required inputMode="numeric" pattern="[0-9]{10}" className={inp} placeholder="10-digit number" value={a.phone} onChange={set('phone')} /></Field>
-                <Field label="Address line 1" className="col-span-2"><input required className={inp} placeholder="House number and street name" value={a.line1} onChange={set('line1')} /></Field>
-                <Field label="Address line 2 (optional)" className="col-span-2"><input className={inp} placeholder="Apartment, suite, etc." value={a.line2} onChange={set('line2')} /></Field>
-                <Field label="City"><input required className={inp} value={a.city} onChange={set('city')} /></Field>
-                <Field label="State">
-                  <select className={inp} value={a.state} onChange={set('state')}>{STATES.map((s) => <option key={s}>{s}</option>)}</select>
-                </Field>
-                <Field label="PIN code"><input required inputMode="numeric" pattern="[0-9]{6}" className={inp} value={a.pin} onChange={set('pin')} /></Field>
-                <Field label="Country">
-                  <select className={inp} value={a.country} onChange={set('country')}><option>India</option></select>
-                </Field>
+              <h2 className="!text-2xl !font-bold !tracking-tight mt-8 mb-4">Shipping address</h2>
+              <Form.Item label="Full name" name="name" rules={[{ required: true, message: 'Enter your name' }]}><Input /></Form.Item>
+              <Form.Item label="Mobile number" name="phone" rules={[{ required: true, pattern: /^\d{10}$/, message: 'Enter a 10-digit number' }]}>
+                <Input inputMode="numeric" maxLength={10} placeholder="10-digit number" />
+              </Form.Item>
+              <Form.Item label="Address line 1" name="line1" rules={[{ required: true, message: 'Enter your address' }]}><Input placeholder="House number and street name" /></Form.Item>
+              <Form.Item label="Address line 2 (optional)" name="line2"><Input placeholder="Apartment, suite, etc." /></Form.Item>
+              <div className="grid grid-cols-2 gap-x-4">
+                <Form.Item label="City" name="city" rules={[{ required: true, message: 'Enter your city' }]}><Input /></Form.Item>
+                <Form.Item label="State" name="state"><Select options={STATES} showSearch /></Form.Item>
+                <Form.Item label="PIN code" name="pin" rules={[{ required: true, pattern: /^\d{6}$/, message: 'Enter a 6-digit PIN' }]}><Input inputMode="numeric" maxLength={6} /></Form.Item>
+                <Form.Item label="Country" name="country"><Select options={[{ value: 'India' }]} /></Form.Item>
               </div>
-
-              <label className="mt-5 flex items-center gap-2.5 text-sm">
-                <input type="checkbox" checked={save} onChange={(e) => setSave(e.target.checked)} className="h-4 w-4 accent-[#111111]" />
-                Save this information for next time
-              </label>
-
-              <button type="submit" className={`${primary} mt-7`}>Continue to payment <ArrowRight className="h-4 w-4" /></button>
-            </form>
+              <Checkbox checked={save} onChange={(e) => setSave(e.target.checked)}>Save this information for next time</Checkbox>
+              <Button type="primary" htmlType="submit" block style={big} className="!mt-7">
+                Continue to payment <ArrowRight className="h-4 w-4" />
+              </Button>
+            </Form>
           )}
 
-          {step === 2 && (
+          {step === 1 && (
             <div className="mt-9">
               <h2 className="!text-2xl !font-bold !tracking-tight">Payment</h2>
               <div className={`${card} mt-4 p-5`}>
@@ -195,45 +175,33 @@ export default function CheckoutPage() {
                   ))}
                 </div>
               </div>
-              <Notice />
+              {notice}
               <div className="mt-7 flex gap-3">
-                <button type="button" onClick={() => setStep(1)} className="h-14 rounded-2xl border border-black/20 px-6 text-sm font-bold hover:bg-soft">Back</button>
-                <button type="button" onClick={() => setStep(3)} className={primary}>Review order <ArrowRight className="h-4 w-4" /></button>
+                <Button style={{ ...big, paddingInline: 28 }} onClick={() => setStep(0)}>Back</Button>
+                <Button type="primary" block style={big} onClick={() => setStep(2)}>Review order <ArrowRight className="h-4 w-4" /></Button>
               </div>
             </div>
           )}
 
-          {step === 3 && (
+          {step === 2 && addr && (
             <div className="mt-9">
               <h2 className="!text-2xl !font-bold !tracking-tight">Review</h2>
               <div className={`${card} mt-4 divide-y divide-black/10 text-sm`}>
-                <div className="flex items-start justify-between gap-4 p-5">
-                  <div>
-                    <p className="text-xs text-ink/50">Contact</p>
-                    <p className="mt-0.5 font-semibold">{a.email}</p>
+                {[
+                  ['Contact', <p className="mt-0.5 font-semibold">{addr.email}</p>, 0],
+                  ['Ship to', <><p className="mt-0.5 font-semibold">{addr.name}, {addr.phone}</p><p className="text-ink/65">{[addr.line1, addr.line2, addr.city, addr.state, addr.pin].filter(Boolean).join(', ')}</p></>, 0],
+                  ['Payment', <p className="mt-0.5 font-semibold">Razorpay (UPI, cards, net banking)</p>, 1],
+                ].map(([label, body, goto]) => (
+                  <div key={label} className="flex items-start justify-between gap-4 p-5">
+                    <div><p className="text-xs text-ink/50">{label}</p>{body}</div>
+                    <button type="button" onClick={() => setStep(goto)} className="font-semibold text-accent">Edit</button>
                   </div>
-                  <button type="button" onClick={() => setStep(1)} className="font-semibold text-accent">Edit</button>
-                </div>
-                <div className="flex items-start justify-between gap-4 p-5">
-                  <div>
-                    <p className="text-xs text-ink/50">Ship to</p>
-                    <p className="mt-0.5 font-semibold">{a.name}, {a.phone}</p>
-                    <p className="text-ink/65">{[a.line1, a.line2, a.city, a.state, a.pin].filter(Boolean).join(', ')}</p>
-                  </div>
-                  <button type="button" onClick={() => setStep(1)} className="font-semibold text-accent">Edit</button>
-                </div>
-                <div className="flex items-start justify-between gap-4 p-5">
-                  <div>
-                    <p className="text-xs text-ink/50">Payment</p>
-                    <p className="mt-0.5 font-semibold">Razorpay (UPI, cards, net banking)</p>
-                  </div>
-                  <button type="button" onClick={() => setStep(2)} className="font-semibold text-accent">Edit</button>
-                </div>
+                ))}
               </div>
-              <Notice />
-              <button type="button" onClick={pay} disabled={paying} className={`${primary} mt-7`}>
-                {paying ? 'Opening payment…' : <>Pay {formatINR(total)} <ArrowRight className="h-4 w-4" /></>}
-              </button>
+              {notice}
+              <Button type="primary" block loading={paying} style={big} className="!mt-7" onClick={pay}>
+                Pay {formatINR(total)} <ArrowRight className="h-4 w-4" />
+              </Button>
             </div>
           )}
         </div>

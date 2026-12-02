@@ -1,22 +1,20 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { ShoppingBag, ArrowRight, Minus, Plus } from 'lucide-react';
-import { calculatePrice, formatINR } from '../data/catalog';
-import { useStore } from '../context/StoreContext';
-import OrderSummary, { card } from '../components/PriceDetails';
+import { Empty } from 'antd';
+import { ArrowRight, Minus, Plus } from 'lucide-react';
+import { calculatePrice, formatINR } from '@/utils/pricing';
+import { useStore } from '@/context/StoreContext';
+import OrderSummary, { card } from '@/components/cart/OrderSummary';
 
 export default function CartPage() {
   const { cart, updateCartQty, removeFromCart, guardPaymentRoute } = useStore();
 
   if (cart.length === 0) {
     return (
-      <div className="max-w-[1200px] mx-auto px-4 sm:px-6 py-20 text-center">
-        <ShoppingBag className="mx-auto h-14 w-14 text-ink/25" strokeWidth={1.3} />
-        <h1 className="mt-5 text-4xl">Your cart is empty</h1>
-        <p className="mt-2 text-sm text-ink/55">Add something you love to see it here.</p>
-        <Link to="/catalog" className="mt-7 inline-flex h-12 items-center rounded-full bg-dark px-8 text-sm font-bold text-white hover:bg-accent">
-          Shop now
-        </Link>
+      <div className="max-w-[1200px] mx-auto px-4 sm:px-6 py-20">
+        <Empty description={<span className="text-lg font-semibold">Your cart is empty</span>}>
+          <Link to="/catalog" className="inline-flex h-12 items-center rounded-full bg-dark px-8 text-sm font-bold text-white hover:bg-accent">Shop now</Link>
+        </Empty>
       </div>
     );
   }

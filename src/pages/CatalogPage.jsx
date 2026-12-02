@@ -1,9 +1,11 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
+import { Empty } from 'antd';
 import { RotateCcw } from 'lucide-react';
-import { PRODUCTS, HEADER_NAV } from '../data/catalog';
-import ProductCard from '../components/ProductCard';
-import { useStore } from '../context/StoreContext';
+import { PRODUCTS } from '@/data/products';
+import { HEADER_NAV } from '@/config/nav';
+import ProductCard from '@/components/product/ProductCard';
+import { useStore } from '@/context/StoreContext';
 
 const EMPTY = { category: 'All', subCategory: '', purity: '', weightGrams: null };
 const CATEGORIES = ['All', 'Gold', 'Diamond', 'Silver', 'Rose Gold', 'Coins'];
@@ -114,27 +116,13 @@ export default function CatalogPage() {
           ))}
         </div>
       ) : (
-        <div className="py-20 max-w-md">
-          <h2 className="text-4xl">Nothing here yet</h2>
-          <p className="mt-3 text-sm leading-relaxed text-ink/65">
-            We have no pieces listed for this selection. Clear the filters, or tell us what you are looking
-            for and our team will get back to you.
-          </p>
-          <div className="mt-6 flex flex-wrap gap-3">
-            <button
-              type="button"
-              onClick={reset}
-              className="h-11 px-6 rounded-full bg-dark text-white text-sm font-semibold hover:bg-[#2b2b2b]"
-            >
-              Show all pieces
-            </button>
-            <Link
-              to="/contacts"
-              className="h-11 px-6 inline-flex items-center rounded-full border border-ink/25 text-sm font-semibold hover:bg-soft"
-            >
-              Request this design
-            </Link>
-          </div>
+        <div className="py-16">
+          <Empty description="No pieces listed for this selection yet.">
+            <div className="flex flex-wrap justify-center gap-3">
+              <button type="button" onClick={reset} className="h-11 px-6 rounded-full bg-dark text-white text-sm font-semibold hover:bg-accent">Show all pieces</button>
+              <Link to="/contacts" className="h-11 px-6 inline-flex items-center rounded-full border border-ink/25 text-sm font-semibold hover:bg-soft">Request this design</Link>
+            </div>
+          </Empty>
         </div>
       )}
     </div>

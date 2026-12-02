@@ -1,38 +1,28 @@
 import React, { useState } from 'react';
-import { Lock, BadgeCheck, Truck } from 'lucide-react';
-import { PRODUCTS } from '../data/catalog';
-import { useStore } from '../context/StoreContext';
+import { Alert, Button, Checkbox, Form, Input } from 'antd';
+import { BadgeCheck, Truck } from 'lucide-react';
+import { PRODUCTS } from '@/data/products';
+import { useStore } from '@/context/StoreContext';
 
-const field =
-  'h-12 w-full rounded-full border border-black/10 bg-white px-5 text-sm placeholder:text-ink/35 focus:border-dark focus:outline-none';
-const lab = 'mb-1.5 block text-sm font-semibold';
+const btn = { height: 48, borderRadius: 999, fontWeight: 700 };
 
 export default function AuthPage() {
   const { authMessage, completeAuth, openPolicy } = useStore();
   const [mode, setMode] = useState('signup');
-  const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
-  const [phone, setPhone] = useState('');
-  const [password, setPassword] = useState('');
-  const [agree, setAgree] = useState(false);
-  const [error, setError] = useState('');
+  const [form] = Form.useForm();
+  const signup = mode === 'signup';
 
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    if (!email.trim() || !password.trim()) return setError('Email and password are required.');
-    if (mode === 'signup') {
-      if (!name.trim() || !phone.trim()) return setError('Please enter your name and mobile number.');
-      if (!agree) return setError('Please agree to the terms to create your account.');
-    }
-    return completeAuth({
-      name: mode === 'signup' ? name.trim() : email.split('@')[0],
-      email: email.trim(),
-      phone: phone.trim() || '+91 98400 00000',
+  const onFinish = (v) =>
+    completeAuth({
+      name: signup ? v.name.trim() : v.email.split('@')[0],
+      email: v.email.trim(),
+      phone: v.phone?.trim() || '+91 98400 00000',
       id: 'MEM-' + Math.floor(10000 + Math.random() * 90000),
     });
-  };
 
-  const signup = mode === 'signup';
+  const link = (policy, label) => (
+    <button type="button" onClick={() => openPolicy(policy)} className="font-semibold underline">{label}</button>
+  );
 
   return (
     <div className="bg-white">
@@ -43,57 +33,44 @@ export default function AuthPage() {
             <p className="mt-2 text-center text-sm text-ink/55">
               {signup ? 'Save your orders, wishlist and Swarna chit in one place.' : 'Log in to see your orders and chit.'}
             </p>
+            {authMessage && <Alert className="!mt-5" type="info" showIcon title={authMessage} />}
 
-            {authMessage && (
-              <p className="mt-5 flex items-center gap-2 rounded-2xl bg-soft px-4 py-3 text-xs text-ink/80">
-                <Lock className="h-4 w-4 shrink-0 text-accent" /> {authMessage}
-              </p>
-            )}
-
-            <form onSubmit={handleSubmit} className="mt-7 space-y-4">
+            <Form key={mode} form={form} layout="vertical" size="large" requiredMark={false} onFinish={onFinish} className="!mt-7">
               {signup && (
-                <div>
-                  <label htmlFor="a-name" className={lab}>Name</label>
-                  <input id="a-name" className={field} placeholder="Enter your name" value={name} onChange={(e) => setName(e.target.value)} />
-                </div>
+                <Form.Item label="Name" name="name" rules={[{ required: true, whitespace: true, message: 'Enter your name' }]}>
+                  <Input placeholder="Enter your name" />
+                </Form.Item>
               )}
-              <div>
-                <label htmlFor="a-email" className={lab}>Email</label>
-                <input id="a-email" type="email" className={field} placeholder="Enter your email" value={email} onChange={(e) => setEmail(e.target.value)} />
-              </div>
+              <Form.Item label="Email" name="email" rules={[{ required: true, type: 'email', message: 'Enter a valid email' }]}>
+                <Input placeholder="Enter your email" />
+              </Form.Item>
               {signup && (
-                <div>
-                  <label htmlFor="a-phone" className={lab}>Mobile number</label>
-                  <input id="a-phone" type="tel" className={field} placeholder="+91 98765 43210" value={phone} onChange={(e) => setPhone(e.target.value)} />
-                </div>
+                <Form.Item label="Mobile number" name="phone" rules={[{ required: true, message: 'Enter your mobile number' }]}>
+                  <Input type="tel" placeholder="+91 98765 43210" />
+                </Form.Item>
               )}
-              <div>
-                <label htmlFor="a-pass" className={lab}>Password</label>
-                <input id="a-pass" type="password" className={field} placeholder="Enter your password" value={password} onChange={(e) => setPassword(e.target.value)} />
-              </div>
-
+              <Form.Item label="Password" name="password" rules={[{ required: true, message: 'Enter your password' }]}>
+                <Input.Password placeholder="Enter your password" />
+              </Form.Item>
               {signup && (
-                <label className="flex items-start gap-2.5 text-xs text-ink/70">
-                  <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} className="mt-0.5 h-4 w-4 accent-[#111111]" />
-                  <span>
-                    I agree to the{' '}
-                    <button type="button" onClick={() => openPolicy('chit-terms')} className="font-semibold underline">Terms</button>,{' '}
-                    <button type="button" onClick={() => openPolicy('privacy')} className="font-semibold underline">Privacy Policy</button> and{' '}
-                    <button type="button" onClick={() => openPolicy('shipping')} className="font-semibold underline">Shipping Policy</button>
-                  </span>
-                </label>
+                <Form.Item
+                  name="agree"
+                  valuePropName="checked"
+                  rules={[{ validator: (_, v) => (v ? Promise.resolve() : Promise.reject(new Error('Please agree to continue'))) }]}
+                >
+                  <Checkbox>
+                    <span className="text-xs">
+                      I agree to the {link('chit-terms', 'Terms')}, {link('privacy', 'Privacy Policy')} and {link('shipping', 'Shipping Policy')}
+                    </span>
+                  </Checkbox>
+                </Form.Item>
               )}
-
-              {error && <p role="alert" className="text-xs text-sale">{error}</p>}
-
-              <button type="submit" className="h-12 w-full rounded-full bg-dark text-sm font-bold text-white hover:bg-accent active:scale-[0.99] transition">
-                {signup ? 'Sign up' : 'Log in'}
-              </button>
-            </form>
+              <Button type="primary" htmlType="submit" block style={btn}>{signup ? 'Sign up' : 'Log in'}</Button>
+            </Form>
 
             <p className="mt-5 text-center text-xs text-ink/65">
               {signup ? 'Already have an account?' : 'New here?'}{' '}
-              <button type="button" onClick={() => { setMode(signup ? 'login' : 'signup'); setError(''); }} className="font-semibold text-accent">
+              <button type="button" onClick={() => setMode(signup ? 'login' : 'signup')} className="font-semibold text-accent">
                 {signup ? 'Log in' : 'Create an account'}
               </button>
             </p>
@@ -105,9 +82,7 @@ export default function AuthPage() {
           <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
           <div className="absolute inset-x-8 bottom-8 text-center text-white">
             <p className="text-3xl font-extrabold leading-tight tracking-tight">Hallmarked gold, priced at today's rate</p>
-            <p className="mx-auto mt-3 max-w-sm text-sm text-white/80">
-              Every piece shows its metal value, making charge and GST before you pay.
-            </p>
+            <p className="mx-auto mt-3 max-w-sm text-sm text-white/80">Every piece shows its metal value, making charge and GST before you pay.</p>
             <div className="mt-5 flex flex-wrap justify-center gap-2">
               {[[BadgeCheck, 'BIS 916 hallmark'], [Truck, 'Insured delivery']].map(([Icon, t]) => (
                 <span key={t} className="inline-flex items-center gap-2 rounded-full border border-white/40 px-4 py-2 text-xs font-medium">

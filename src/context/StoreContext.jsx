@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { PRODUCTS, calculatePrice } from '../data/catalog';
+import { calculatePrice } from '@/utils/pricing';
+import { PRODUCTS } from '@/data/products';
 
 const StoreContext = createContext(null);
 

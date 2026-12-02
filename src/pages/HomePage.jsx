@@ -1,9 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowRight, ArrowUpRight, BadgeCheck, Truck, ShieldCheck, PhoneCall, Star } from 'lucide-react';
-import { BULLION_RATES, PRODUCTS, formatINR } from '../data/catalog';
-import { useStore } from '../context/StoreContext';
-import ProductCard from '../components/ProductCard';
+import { formatINR } from '@/utils/pricing';
+import { PRODUCTS } from '@/data/products';
+import { useRates } from '@/hooks/useRates';
+import { useStore } from '@/context/StoreContext';
+import ProductCard from '@/components/product/ProductCard';
 
 const CATEGORIES = ['Gold', 'Diamond', 'Silver', 'Rose Gold', 'Coins'];
 const imgOf = (cat) => PRODUCTS.find((p) => p.category === cat)?.image;
@@ -16,6 +18,7 @@ const FEATURES = [
 ];
 
 export default function HomePage() {
+  const { rates } = useRates();
   const navigate = useNavigate();
   const { setFilter, setSearchQuery } = useStore();
   const [secsLeft, setSecsLeft] = useState(12 * 3600 + 10 * 60 + 9);
@@ -66,7 +69,7 @@ export default function HomePage() {
             </h1>
             <p style={{ '--d': '0.16s' }} className="rise mt-5 max-w-md text-base leading-relaxed text-ink/65">
               Shop hallmarked 22K and 18K gold, diamond, Chettinad silver, rose gold and 22K coins, priced at
-              today's rate of {formatINR(BULLION_RATES.gold22k)}/g.
+              today's rate of {formatINR(rates.gold22k)}/g.
             </p>
             <div style={{ '--d': '0.24s' }} className="rise mt-8 flex flex-wrap gap-3">
               <button
@@ -229,9 +232,9 @@ export default function HomePage() {
               [avgRating, 'Average rating'],
               ['BIS 916', 'Hallmarked gold'],
             ].map(([v, l]) => (
-              <div key={l} className="bg-dark p-6 lg:px-10 lg:py-7 flex flex-col lg:flex-row lg:items-center lg:gap-5">
+              <div key={l} className="bg-dark p-4 sm:p-6 lg:px-10 lg:py-7 flex flex-col lg:flex-row lg:items-center lg:gap-5">
                 <dt className="order-2 lg:order-none text-xs lg:text-sm text-white/60 lg:w-36">{l}</dt>
-                <dd className="text-2xl sm:text-3xl font-extrabold tabular-nums flex items-center gap-2">
+                <dd className="text-lg sm:text-3xl font-extrabold tabular-nums flex items-center gap-2">
                   {l === 'Average rating' && <Star className="w-5 h-5 fill-gold text-gold" />}
                   {v}
                 </dd>

@@ -15,6 +15,8 @@ export default {
         soft: '#F1ECE4',
         paper: '#FBFAF8',
         sale: '#D2452B',
+        brand: '#F2551D',
+        'brand-soft': '#FFF1EA',
       },
     },
   },

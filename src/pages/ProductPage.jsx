@@ -1,9 +1,11 @@
 import React, { useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { Star, ShoppingBag, Zap, Minus, Plus, ChevronDown, BadgeCheck, Gem, Truck } from 'lucide-react';
-import { PRODUCTS, calculatePrice, formatINR } from '../data/catalog';
-import { useStore } from '../context/StoreContext';
-import ProductCard from '../components/ProductCard';
+import { Breadcrumb, Collapse, Rate } from 'antd';
+import { ShoppingBag, Zap, Minus, Plus, ChevronDown, BadgeCheck, Gem, Truck } from 'lucide-react';
+import { calculatePrice, formatINR } from '@/utils/pricing';
+import { PRODUCTS } from '@/data/products';
+import { useStore } from '@/context/StoreContext';
+import ProductCard from '@/components/product/ProductCard';
 
 export default function ProductPage() {
   const { id } = useParams();
@@ -87,17 +89,14 @@ export default function ProductPage() {
 
   return (
     <div className="max-w-[1360px] mx-auto px-4 sm:px-6 pt-6">
-      <nav className="text-xs text-ink/55 mb-5 flex flex-wrap gap-1.5" aria-label="Breadcrumb">
-        <Link to="/" className="hover:text-ink">Home</Link> /
-        <Link
-          to="/catalog"
-          onClick={() => setFilter({ category: product.category, subCategory: '', purity: '', weightGrams: null })}
-          className="hover:text-ink"
-        >
-          {product.category}
-        </Link>{' '}
-        / <span className="text-ink font-semibold">{product.subCategory}</span>
-      </nav>
+      <Breadcrumb
+        className="!mb-5"
+        items={[
+          { title: <Link to="/">Home</Link> },
+          { title: <Link to="/catalog" onClick={() => setFilter({ category: product.category, subCategory: '', purity: '', weightGrams: null })}>{product.category}</Link> },
+          { title: product.subCategory },
+        ]}
+      />
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12">
         <div className="lg:col-span-7 flex gap-4">
@@ -126,11 +125,7 @@ export default function ProductPage() {
         <div className="lg:col-span-5">
           <h1 className="text-4xl sm:text-[44px] leading-[1.05]">{product.name}</h1>
           <p className="mt-3 flex items-center gap-2 text-sm">
-            <span className="flex">
-              {[1, 2, 3, 4, 5].map((n) => (
-                <Star key={n} className={`w-4 h-4 ${n <= Math.round(product.rating) ? 'fill-amber-400 text-amber-400' : 'text-ink/20'}`} />
-              ))}
-            </span>
+            <Rate disabled allowHalf value={product.rating} style={{ fontSize: 16, color: '#F5A623' }} />
             <span className="font-bold tabular-nums">{product.rating}</span>
             <span className="text-ink/55">· {product.soldCount} sold</span>
           </p>
@@ -203,25 +198,13 @@ export default function ProductPage() {
             </button>
           </div>
 
-          <div className="mt-6">
-            {accordions.map((a) => {
-              const open = openAcc === a.key;
-              return (
-                <div key={a.key} className="border-b border-black/10">
-                  <button
-                    type="button"
-                    onClick={() => setOpenAcc(open ? '' : a.key)}
-                    aria-expanded={open}
-                    className="w-full flex items-center justify-between py-4 text-left text-lg font-bold tracking-tight"
-                  >
-                    {a.title}
-                    <ChevronDown className={`w-5 h-5 transition-transform ${open ? 'rotate-180' : ''}`} />
-                  </button>
-                  {open && <div className="menu-in pb-5">{a.body}</div>}
-                </div>
-              );
-            })}
-          </div>
+          <Collapse
+            ghost
+            accordion
+            className="mt-6"
+            defaultActiveKey={['price']}
+            items={accordions.map((a) => ({ key: a.key, label: <span className="text-lg font-bold">{a.title}</span>, children: a.body }))}
+          />
         </div>
       </div>
 

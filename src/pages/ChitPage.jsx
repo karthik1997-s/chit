@@ -1,16 +1,18 @@
 import React, { useState } from 'react';
 import { Sparkles, CheckCircle2 } from 'lucide-react';
-import { BULLION_RATES, formatINR } from '../data/catalog';
-import { useStore } from '../context/StoreContext';
+import { formatINR } from '@/utils/pricing';
+import { useRates } from '@/hooks/useRates';
+import { useStore } from '@/context/StoreContext';
 
 export default function ChitPage() {
+  const { rates } = useRates();
   const { user, guardPaymentRoute, openPolicy } = useStore();
   const [monthly, setMonthly] = useState(5000);
   const [nominee, setNominee] = useState('');
   const [passbook, setPassbook] = useState(null);
 
   const maturity = monthly * 11;
-  const estGrams = (maturity / BULLION_RATES.gold22k).toFixed(3);
+  const estGrams = (maturity / rates.gold22k).toFixed(3);
 
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -64,7 +66,7 @@ export default function ChitPage() {
               <span className="text-[#9A6F2B] tabular-nums">{formatINR(maturity)}</span>
             </div>
             <div className="flex justify-between text-neutral-600">
-              <span>Est. 22K Gold (@ {formatINR(BULLION_RATES.gold22k)}/g)</span>
+              <span>Est. 22K Gold (@ {formatINR(rates.gold22k)}/g)</span>
               <span className="font-bold tabular-nums">≈ {estGrams}g</span>
             </div>
           </div>
