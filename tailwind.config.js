@@ -4,19 +4,23 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        sans: ['"Plus Jakarta Sans"', 'Inter', 'sans-serif'],
-        display: ['"Plus Jakarta Sans"', 'Inter', 'sans-serif'],
+        sans: ['Jost', 'system-ui', 'sans-serif'],
+        display: ['"Cormorant Garamond"', 'Georgia', 'serif'],
       },
       colors: {
-        ink: '#111111',
-        dark: '#111111',
-        gold: '#C8A25E',
-        accent: '#9A6F2B',
-        soft: '#F1ECE4',
-        paper: '#FBFAF8',
-        sale: '#D2452B',
-        brand: '#F2551D',
-        'brand-soft': '#FFF1EA',
+        pearl: '#F7F1E7',      // warm cream / ivory walls & marble floor
+        mint: '#EFE6D8',       // warm sand / alternate light band
+        sage: '#DFD3C3',       // warm taupe panels & seating
+        ink: '#1F242B',        // deep charcoal text
+        steel: '#232B35',      // dark slate display niches (main brand colour)
+        steelDeep: '#181E26',  // deeper dark slate (hover / overlays)
+        champagne: '#D8B88A',  // warm gold / brass trim
+        brass: '#B8864B',      // bronze-gold accent
+        blush: '#EADFD0',      // soft warm cream-taupe
+        rose: '#C6A47E',       // warm rose-bronze
+        velvet: '#5C1D24',
+        night: '#0B0907',      // near-black for the cinematic home page
+        olive: '#2A281F',      // dark olive info cards
       },
     },
   },

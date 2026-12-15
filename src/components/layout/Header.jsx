@@ -1,291 +1,160 @@
 import React, { useEffect, useState } from 'react';
-import { Link, NavLink, useNavigate, useLocation } from 'react-router-dom';
-import { ShieldCheck, ShoppingCart, Search, ShoppingBag, Heart, User, LogOut, Menu, X, ChevronDown, ArrowRight } from 'lucide-react';
-import { formatINR } from '@/utils/pricing';
-import { HEADER_NAV } from '@/config/nav';
-import { useRates } from '@/hooks/useRates';
-import { useStore } from '@/context/StoreContext';
-import RateTicker from '@/components/layout/RateTicker';
+import { useLocation } from 'react-router-dom';
+import { Menu, X, Home, Gem, Store, Coins, MapPin, Phone } from 'lucide-react';
+import { TLink } from '@/components/ui/Curtain';
+import { SHOP } from '@/config/shop';
 
-function MinimalHeader({ right }) {
-  return (
-    <header className="bg-white border-b border-black/5">
-      <div className="max-w-[1200px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
-        <Link to="/" className="flex items-center gap-2.5">
-          <svg viewBox="0 0 36 24" className="w-9 h-6" aria-hidden="true">
-            <circle cx="13" cy="12" r="7.5" fill="none" stroke="#C8A25E" strokeWidth="2.2" />
-            <circle cx="23" cy="12" r="7.5" fill="none" stroke="#111111" strokeWidth="2.2" />
-          </svg>
-          <span className="text-[22px] font-extrabold tracking-tight leading-none">Aurum &amp; Chit</span>
-        </Link>
-        {right}
-      </div>
-    </header>
-  );
-}
-
-const EMPTY = { category: 'All', subCategory: '', purity: '', weightGrams: null };
+const NAV = [
+  { to: '/collections', label: 'Collections' },
+  { to: '/showroom', label: 'The showroom' },
+  { to: '/chit', label: 'Gold chit' },
+  { to: '/visit', label: 'Visit us' },
+];
 
 export default function Header() {
-  const navigate = useNavigate();
   const { pathname } = useLocation();
-  const {
-    user,
-    signOut,
-    guardPaymentRoute,
-    setFilter,
-    searchQuery,
-    setSearchQuery,
-    cartCount,
-    wishlist,
-    openPolicy,
-  } = useStore();
-
-  const [openMenu, setOpenMenu] = useState(null);
-  const [mobileOpen, setMobileOpen] = useState(false);
-  const [mobileSection, setMobileSection] = useState(null);
-  const [searchOpen, setSearchOpen] = useState(false);
+  const [open, setOpen] = useState(false);
+  const [solid, setSolid] = useState(false);
+  const dark = pathname === '/';
 
   useEffect(() => {
-    setOpenMenu(null);
-    setMobileOpen(false);
-    setSearchOpen(false);
-  }, [pathname]);
-
-  useEffect(() => {
-    const onKey = (e) => {
-      if (e.key === 'Escape') {
-        setOpenMenu(null);
-        setSearchOpen(false);
-        setMobileOpen(false);
-      }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    const on = () => setSolid(window.scrollY > 40);
+    on();
+    window.addEventListener('scroll', on, { passive: true });
+    return () => window.removeEventListener('scroll', on);
   }, []);
-
-  // One handler for every menu link: catalog filter, plain route or policy page.
-  const go = (item, sub) => {
-    setOpenMenu(null);
-    setMobileOpen(false);
-    if (sub?.to) return navigate(sub.to);
-    if (sub?.policy) return openPolicy(sub.policy);
-    const q = sub?.query || { category: item.category };
-    setFilter({ ...EMPTY, ...q, category: q.category || 'All' });
-    setSearchQuery('');
-    return navigate('/catalog');
-  };
-
-  const handleSearch = (e) => {
-    e.preventDefault();
-    setFilter(EMPTY);
-    setSearchOpen(false);
-    setMobileOpen(false);
-    navigate('/catalog');
-  };
-
-  const active = HEADER_NAV.find((i) => i.id === openMenu && i.subGroups);
-
-  if (pathname === '/auth' || pathname === '/checkout') {
-    return (
-      <MinimalHeader
-        right={
-          pathname === '/auth' ? (
-            <Link to="/catalog" className="text-sm font-semibold hover:text-accent">Continue shopping</Link>
-          ) : (
-            <span className="inline-flex items-center gap-1.5 text-sm text-ink/60">
-              <ShieldCheck className="w-4 h-4" /> 100% secure payments
-            </span>
-          )
-        }
-      />
-    );
-  }
-
-  const navCls = (on) =>
-    `relative inline-flex items-center gap-1 px-3 py-6 text-[13px] font-semibold transition-colors after:absolute after:inset-x-3 after:bottom-4 after:h-[2px] after:bg-[#C8A25E] after:origin-left after:transition-transform ${
-      on ? 'text-ink after:scale-x-100' : 'text-ink/70 hover:text-ink after:scale-x-0'
-    }`;
-
-  const iconBtn =
-    'relative inline-flex h-10 w-10 items-center justify-center rounded-full text-ink hover:bg-soft transition-colors';
+  useEffect(() => { setOpen(false); }, [pathname]);
+  useEffect(() => {
+    document.body.style.overflow = open ? 'hidden' : '';
+    return () => { document.body.style.overflow = ''; };
+  }, [open]);
 
   return (
-    <header className="sticky top-0 z-40 bg-paper">
-      <RateTicker />
+    <>
+      <header className={`fixed inset-x-0 top-8 z-40 transition-colors duration-500 ${solid ? (dark ? 'bg-night/70 backdrop-blur-xl' : 'bg-pearl/75 backdrop-blur-xl') : 'bg-transparent'}`}>
+        <div className="mx-auto flex h-20 max-w-[1360px] items-center justify-between px-5 sm:px-8">
+          <TLink to="/" className="flex items-center" aria-label={`${SHOP.name} home`}>
+            <img src="/images/logo.png" alt={SHOP.name} className={`h-20 w-auto scale-125 object-contain ${dark ? 'brightness-0 invert' : ''}`} />
+          </TLink>
+          <nav className="hidden items-center gap-10 md:flex" aria-label="Main">
+            {NAV.map((n) => (
+              <TLink key={n.to} to={n.to} aria-current={pathname === n.to ? 'page' : undefined} className={`ulink pb-1 text-[14px] tracking-wide ${dark ? 'text-pearl/90' : 'text-ink/90'}`}>
+                {n.label}
+              </TLink>
+            ))}
+          </nav>
+          <button type="button" className={`p-2 md:hidden ${dark ? 'text-pearl' : 'text-ink'}`} onClick={() => setOpen(true)} aria-label="Open menu">
+            <Menu className="h-6 w-6" />
+          </button>
+        </div>
+      </header>
 
-      <div onMouseLeave={() => setOpenMenu(null)} className="border-b border-ink/10">
-        {/* Main bar */}
-        <div className="max-w-[1360px] mx-auto px-4 sm:px-6 flex items-center justify-between gap-4">
-          <Link
-            to="/"
-            onClick={() => setFilter(EMPTY)}
-            className="flex items-center gap-2.5 shrink-0"
-          >
-            <svg viewBox="0 0 36 24" className="w-9 h-6" aria-hidden="true">
-              <circle cx="13" cy="12" r="7.5" fill="none" stroke="#C8A25E" strokeWidth="2.2" />
-              <circle cx="23" cy="12" r="7.5" fill="none" stroke="#111111" strokeWidth="2.2" />
-            </svg>
-            <span className="font-display text-[22px] sm:text-[28px] leading-none text-dark whitespace-nowrap">
-              Aurum <span className="text-accent">&amp;</span> Chit
-            </span>
-          </Link>
+      {open && (
+        <div className="fixed inset-0 z-50 flex md:hidden" role="dialog" aria-modal="true" aria-label="Menu">
+          {/* Backdrop */}
+          <button
+            type="button"
+            aria-label="Close menu"
+            onClick={() => setOpen(false)}
+            className="fixed inset-0 bg-black/55 backdrop-blur-[2px]"
+          />
 
-          <ul className="hidden lg:flex items-center">
-            {HEADER_NAV.map((item) => {
-              const hasSub = Boolean(item.subGroups);
-              const open = openMenu === item.id;
-              return (
-                <li
-                  key={item.id}
-                  onMouseEnter={() => setOpenMenu(hasSub ? item.id : null)}
-                  onFocus={() => setOpenMenu(hasSub ? item.id : null)}
+          {/* YouTube-style left slide-over drawer */}
+          <div className="relative z-10 flex h-full w-72 max-w-[82vw] flex-col justify-between overflow-y-auto bg-pearl px-3 py-4 shadow-2xl">
+            <div>
+              <div className="flex items-center justify-between border-b border-ink/10 px-2 pb-3.5">
+                <div className="flex items-center gap-2.5">
+                  <img src="/images/logo.png" alt={SHOP.name} className="h-8 w-auto object-contain" />
+                  <span className="font-display text-base tracking-[0.22em] text-ink">{SHOP.name.toUpperCase()}</span>
+                </div>
+                <button
+                  type="button"
+                  className="rounded-full p-1.5 text-ink transition hover:bg-ink/10"
+                  onClick={() => setOpen(false)}
+                  aria-label="Close menu"
                 >
-                  {item.to ? (
-                    <NavLink to={item.to} end={item.to === '/'} className={({ isActive }) => navCls(isActive || open)}>
-                      {item.label}
-                      {hasSub && <ChevronDown className="w-3.5 h-3.5 opacity-60" />}
-                    </NavLink>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => go(item)}
-                      aria-haspopup="true"
-                      aria-expanded={open}
-                      className={navCls(open)}
-                    >
-                      {item.label}
-                      <ChevronDown className="w-3.5 h-3.5 opacity-60" />
-                    </button>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-
-          <div className="flex items-center gap-0.5">
-            <button
-              type="button"
-              onClick={() => {
-                setSearchOpen((v) => !v);
-                setOpenMenu(null);
-              }}
-              aria-label="Search"
-              className={iconBtn}
-            >
-              <Search className="w-[18px] h-[18px]" />
-            </button>
-
-            <Link to="/catalog" aria-label="Wishlist" className={`${iconBtn} max-sm:hidden`}>
-              <Heart className="w-[18px] h-[18px]" />
-              {wishlist.length > 0 && (
-                <span className="absolute top-1 right-1 min-w-4 h-4 px-1 rounded-full bg-sale text-white text-[10px] font-bold flex items-center justify-center">
-                  {wishlist.length}
-                </span>
-              )}
-            </Link>
-
-            {user ? (
-              <div className="max-lg:hidden flex items-center gap-1.5 ml-1 pl-1 pr-1 py-1 rounded-full bg-soft">
-                <span className="w-8 h-8 rounded-full bg-dark text-white text-xs font-bold flex items-center justify-center uppercase">
-                  {user.name.charAt(0)}
-                </span>
-                <span className="hidden xl:inline text-xs font-semibold max-w-[90px] truncate">{user.name}</span>
-                <button onClick={signOut} title="Sign out" aria-label="Sign out" className="p-2 rounded-full hover:bg-white">
-                  <LogOut className="w-3.5 h-3.5" />
+                  <X className="h-5 w-5" />
                 </button>
               </div>
-            ) : (
-              <button
-                type="button"
-                onClick={() =>
-                  guardPaymentRoute('/checkout', 'Sign in or create an account to manage orders and payments.')
-                }
-                aria-label="Sign in"
-                className={`max-lg:hidden ${iconBtn} lg:w-auto lg:px-3 lg:gap-2 lg:text-[13px] lg:font-semibold`}
-              >
-                <User className="w-[18px] h-[18px]" />
-                <span className="hidden lg:inline">Sign in</span>
-              </button>
-            )}
 
-            <Link
-              to="/cart"
-              aria-label={`Cart, ${cartCount} items`}
-              className="max-lg:hidden relative ml-1 inline-flex items-center gap-2 h-10 pl-3.5 pr-4 rounded-full bg-dark text-white text-[13px] font-semibold hover:bg-[#2b2b2b] transition-colors"
-            >
-              <ShoppingBag className="w-4 h-4" />
-              <span key={cartCount} className="tabular-nums pop">{cartCount}</span>
-            </Link>
+              <nav className="mt-3 flex flex-col gap-1" aria-label="Mobile">
+                {[
+                  { to: '/', label: 'Home', Icon: Home },
+                  { to: '/collections', label: 'Collections', Icon: Gem },
+                  { to: '/showroom', label: 'The showroom', Icon: Store },
+                  { to: '/chit', label: 'Gold chit', Icon: Coins },
+                  { to: '/visit', label: 'Visit us', Icon: MapPin },
+                ].map(({ to, label, Icon }) => {
+                  const active = pathname === to;
+                  return (
+                    <TLink
+                      key={to}
+                      to={to}
+                      onClick={() => setOpen(false)}
+                      className={`flex items-center gap-4 rounded-xl px-3.5 py-3 text-[15px] font-medium transition-colors ${
+                        active
+                          ? 'bg-ink/10 text-ink'
+                          : 'text-ink/75 hover:bg-ink/5 hover:text-ink'
+                      }`}
+                    >
+                      <Icon className="h-5 w-5 shrink-0" />
+                      <span>{label}</span>
+                    </TLink>
+                  );
+                })}
+              </nav>
+            </div>
+
+            <div className="mt-6 border-t border-ink/10 px-3 pt-4">
+              <p className="text-[11px] uppercase tracking-[0.2em] text-steel/70">Showroom</p>
+              <a
+                href={SHOP.phoneHref}
+                className="mt-1.5 flex items-center gap-2.5 text-sm font-medium text-ink"
+              >
+                <Phone className="h-4 w-4 text-steel" />
+                <span>{SHOP.phone}</span>
+              </a>
+            </div>
           </div>
         </div>
-
-        {/* Popsa-style menu: dimmed page + floating rounded card */}
-        {active && (
-          <>
-            <div className="hidden lg:block pointer-events-none absolute inset-x-0 top-full h-screen bg-black/35 menu-in" />
-            <div className="hidden lg:block absolute left-1/2 top-full -translate-x-1/2 pt-3 w-[min(1100px,calc(100vw-48px))]">
-              <div className="menu-in rounded-[32px] bg-white p-10 shadow-[0_30px_80px_-20px_rgba(0,0,0,0.35)]">
-                <div className="flex items-baseline justify-between gap-6">
-                  <p className="text-4xl font-bold tracking-tight text-ink">{active.label}</p>
-                  <button
-                    type="button"
-                    onClick={() => go(active, active.to ? { to: active.to } : undefined)}
-                    className="inline-flex items-center gap-1.5 text-sm font-semibold text-ink/70 hover:text-ink"
-                  >
-                    {active.to ? `Open ${active.label}` : `Shop all ${active.label}`} <ArrowRight className="w-4 h-4" />
-                  </button>
-                </div>
-
-                <div className="mt-10 grid grid-cols-3 gap-x-12 gap-y-10">
-                  {active.subGroups.map((grp) => (
-                    <div key={grp.heading}>
-                      <p className="text-xl font-semibold text-ink mb-4">{grp.heading}</p>
-                      <ul className="space-y-2.5">
-                        {grp.links.map((sub) => (
-                          <li key={sub.label}>
-                            <button
-                              type="button"
-                              onClick={() => go(active, sub)}
-                              className="text-[15px] text-ink/65 hover:text-ink text-left transition-colors"
-                            >
-                              {sub.label}
-                            </button>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-          </>
-        )}
-      </div>
-
-      {/* Search panel */}
-      {searchOpen && (
-        <div className="menu-in absolute inset-x-0 top-full bg-paper border-b border-ink/10 shadow-lg">
-          <form onSubmit={handleSearch} className="max-w-[860px] mx-auto px-4 sm:px-6 py-5 flex items-center gap-3">
-            <Search className="w-5 h-5 text-ink/50 shrink-0" />
-            <input
-              autoFocus
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search 22K gold ring, diamond, Chettinad silver, 10 g coin"
-              className="flex-1 min-w-0 bg-transparent font-display text-lg sm:text-2xl placeholder:text-ink/35 focus:outline-none"
-            />
-            <button type="submit" className="h-10 px-5 rounded-full bg-dark text-white text-[13px] font-semibold hover:bg-[#2b2b2b]">
-              Search
-            </button>
-            <button type="button" onClick={() => setSearchOpen(false)} aria-label="Close search" className={iconBtn}>
-              <X className="w-5 h-5" />
-            </button>
-          </form>
-        </div>
       )}
-
-    </header>
+      {/* Mobile bottom navigation bar */}
+      <nav
+        aria-label="Mobile bottom navigation"
+        className={`fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t backdrop-blur-md md:hidden ${
+          dark
+            ? 'border-pearl/15 bg-night/95 text-pearl'
+            : 'border-ink/10 bg-pearl/95 text-ink'
+        }`}
+      >
+        {[
+          { to: '/', label: 'Home', Icon: Home },
+          { to: '/collections', label: 'Collections', Icon: Gem },
+          { to: '/showroom', label: 'Showroom', Icon: Store },
+          { to: '/chit', label: 'Chit', Icon: Coins },
+          { to: '/visit', label: 'Visit', Icon: MapPin },
+        ].map(({ to, label, Icon }) => {
+          const active = pathname === to;
+          return (
+            <TLink
+              key={to}
+              to={to}
+              className={`flex flex-col items-center justify-center gap-1 py-2.5 text-[10px] font-medium transition-colors ${
+                active
+                  ? dark
+                    ? 'text-champagne'
+                    : 'text-ink'
+                  : dark
+                    ? 'text-pearl/55 hover:text-pearl'
+                    : 'text-steel/70 hover:text-ink'
+              }`}
+            >
+              <Icon className="h-5 w-5" />
+              <span>{label}</span>
+            </TLink>
+          );
+        })}
+      </nav>
+    </>
   );
 }

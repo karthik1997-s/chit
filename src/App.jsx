@@ -1,24 +1,28 @@
-import React, { Suspense, lazy } from 'react';
-import { Route, Routes } from 'react-router-dom';
-import { Spin } from 'antd';
+import React from 'react';
+import { Routes, Route } from 'react-router-dom';
 import Layout from '@/components/layout/Layout';
-import AppRoutes from '@/routes/AppRoutes';
-
-// The admin area is a separate bundle, loaded only when someone opens /admin.
-const AdminApp = lazy(() => import('@/admin/AdminApp'));
+import { CurtainProvider } from '@/components/ui/Curtain';
+import HomePage from '@/pages/HomePage';
+import CollectionsPage from '@/pages/CollectionsPage';
+import PiecePage from '@/pages/PiecePage';
+import ShowroomPage from '@/pages/ShowroomPage';
+import ChitPage from '@/pages/ChitPage';
+import VisitPage from '@/pages/VisitPage';
 
 export default function App() {
   return (
-    <Routes>
-      <Route
-        path="/admin/*"
-        element={
-          <Suspense fallback={<div className="flex min-h-screen items-center justify-center"><Spin size="large" /></div>}>
-            <AdminApp />
-          </Suspense>
-        }
-      />
-      <Route path="*" element={<Layout><AppRoutes /></Layout>} />
-    </Routes>
+    <CurtainProvider>
+      <Layout>
+        <Routes>
+          <Route path="/" element={<HomePage />} />
+          <Route path="/collections" element={<CollectionsPage />} />
+          <Route path="/piece/:id" element={<PiecePage />} />
+          <Route path="/showroom" element={<ShowroomPage />} />
+          <Route path="/chit" element={<ChitPage />} />
+          <Route path="/visit" element={<VisitPage />} />
+          <Route path="*" element={<HomePage />} />
+        </Routes>
+      </Layout>
+    </CurtainProvider>
   );
 }
