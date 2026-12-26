@@ -10,11 +10,12 @@ export class ApiError extends Error {
 }
 
 // One place to configure every HTTP client: base URL, timeout and the two interceptors.
-export function createClient(baseURL, { timeout = 8000 } = {}) {
+export function createClient(baseURL, { timeout = 8000, apiKey } = {}) {
   const client = axios.create({ baseURL, timeout, headers: { Accept: 'application/json' } });
 
   // Request interceptor: runs before every request.
   client.interceptors.request.use((config) => {
+    if (apiKey) config.headers['x-api-key'] = apiKey;
     config.metadata = { start: performance.now() };
     if (import.meta.env.DEV) console.debug(`[api] -> ${config.method?.toUpperCase()} ${config.baseURL}${config.url}`);
     return config;

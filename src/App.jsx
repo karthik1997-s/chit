@@ -8,6 +8,7 @@ import PiecePage from '@/pages/PiecePage';
 import ShowroomPage from '@/pages/ShowroomPage';
 import ChitPage from '@/pages/ChitPage';
 import VisitPage from '@/pages/VisitPage';
+import ContactPage from '@/pages/ContactPage';
 
 export default function App() {
   return (
@@ -20,6 +21,7 @@ export default function App() {
           <Route path="/showroom" element={<ShowroomPage />} />
           <Route path="/chit" element={<ChitPage />} />
           <Route path="/visit" element={<VisitPage />} />
+          <Route path="/contact" element={<ContactPage />} />
           <Route path="*" element={<HomePage />} />
         </Routes>
       </Layout>

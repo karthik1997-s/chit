@@ -1,33 +1,31 @@
-import { fetchSpotUsd, fetchUsdInr } from '@/api/ratesApi';
+import { fetchMetal } from '@/api/ratesApi';
+import { perGram } from '@/services/nebulaParser';
 import { env } from '@/config/env';
-import { PURITY, ROSE_GOLD_FACTOR, TROY_OUNCE_GRAMS } from '@/config/rates';
+import { PURITY, ROSE_GOLD_FACTOR } from '@/config/rates';
 import { setCurrentRates } from '@/utils/pricing';
 
-// Turns world spot prices (USD per ounce) into Indian retail rates (rupees per gram).
-export function toRupeePerGram(usdPerOunce, usdInr) {
-  const uplift = (1 + env.importDutyPct / 100) * (1 + env.premiumPct / 100);
-  return (usdPerOunce / TROY_OUNCE_GRAMS) * usdInr * uplift;
-}
-
-export async function getLiveRates() {
-  const [xau, xag, usdInr] = await Promise.all([fetchSpotUsd('XAU'), fetchSpotUsd('XAG'), fetchUsdInr()]);
-  const gold24k = toRupeePerGram(xau, usdInr);
-  const silver999 = toRupeePerGram(xag, usdInr);
+const build = (gold24k, gold22k, silver999, source) => {
   const r = Math.round;
-
   const rates = {
     gold24k: r(gold24k),
-    gold22k: r(gold24k * PURITY.gold22k),
+    gold22k: r(gold22k),
     gold18k: r(gold24k * PURITY.gold18k),
     roseGold18k: r(gold24k * PURITY.gold18k * ROSE_GOLD_FACTOR),
     silver999: r(silver999),
     silver925: r(silver999 * PURITY.silver925),
-    // No free live diamond feed exists, so this is the store's own rate from .env (or hidden).
     diamondPerCarat: env.diamondPerCarat > 0 ? env.diamondPerCarat : null,
-    usdInr,
-    source: 'live',
+    source,
     updatedAt: Date.now(),
   };
   setCurrentRates(rates); // product prices follow the live rates
   return rates;
+};
+
+export async function getLiveRates() {
+  if (env.shopGold22k > 0 && env.shopSilver > 0) {
+    return build(env.shopGold22k / PURITY.gold22k, env.shopGold22k, env.shopSilver, 'Shop');
+  }
+  const [gold, silver] = await Promise.all([fetchMetal('gold'), fetchMetal('silver')]);
+  const gold22k = perGram(gold, '22', 5000, 40000);
+  return build(gold22k / PURITY.gold22k, gold22k, perGram(silver, '', 50, 1000), 'Nebula Metals');
 }

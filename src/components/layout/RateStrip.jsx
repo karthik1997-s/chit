@@ -16,7 +16,7 @@ export default function RateStrip() {
   const time = updatedAt ? new Date(updatedAt).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }) : null;
   const line = (k) => (
     <div key={k} className="flex shrink-0 items-center gap-10 pr-10">
-      <span className="text-champagne">{isLive ? `Today's rates${time ? `, ${time}` : ''}` : "Board rates"}</span>
+      <span className="text-champagne">{isLive ? `${rates.source} rates${time ? `, ${time}` : ''}` : "Board rates"}</span>
       {rows.map(([l, v]) => (
         <span key={l} className="tabular-nums">
           <span className="text-pearl/70">{l}</span> <span className="text-pearl">{formatINR(v)}/g</span>

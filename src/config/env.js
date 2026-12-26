@@ -6,10 +6,10 @@ const num = (value, fallback) => {
 const e = import.meta.env;
 
 export const env = {
-  goldApiUrl: e.VITE_GOLD_API_URL || 'https://api.gold-api.com',
-  fxApiUrl: e.VITE_FX_API_URL || 'https://api.frankfurter.dev',
-  importDutyPct: num(e.VITE_METAL_IMPORT_DUTY_PCT, 15),
-  premiumPct: num(e.VITE_METAL_PREMIUM_PCT, 0),
+  shopGold22k: num(e.VITE_GOLD_22K_RATE, 0),
+  shopSilver: num(e.VITE_SILVER_RATE, 0),
+  nebulaApiKey: e.VITE_NEBULA_API_KEY || '',
+  nebulaCity: e.VITE_NEBULA_CITY || 'Madurai',
   diamondPerCarat: num(e.VITE_DIAMOND_RATE_PER_CARAT, 0),
-  ratesRefreshMs: num(e.VITE_RATES_REFRESH_MS, 60000),
+  ratesRefreshMs: num(e.VITE_RATES_REFRESH_MS, 6 * 60 * 60 * 1000),
 };

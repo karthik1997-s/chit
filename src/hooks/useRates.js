@@ -2,26 +2,29 @@ import { useQuery } from '@tanstack/react-query';
 import { getLiveRates } from '@/services/ratesService';
 import { FALLBACK_RATES } from '@/config/rates';
 import { env } from '@/config/env';
+import { setCurrentRates } from '@/utils/pricing';
 
 export const RATES_KEY = ['rates'];
+const STORE = 'nebula-rates';
 
-// Live gold, silver and rate data, refreshed on a timer. Falls back to FALLBACK_RATES if the APIs fail.
+// The last result is saved so a page reload does not spend another API credit.
+const saved = (() => { try { return JSON.parse(localStorage.getItem(STORE)); } catch { return null; } })();
+if (saved) setCurrentRates(saved);
+
 export function useRates() {
   const q = useQuery({
     queryKey: RATES_KEY,
-    queryFn: getLiveRates,
+    queryFn: async () => {
+      const rates = await getLiveRates();
+      try { localStorage.setItem(STORE, JSON.stringify(rates)); } catch { /* storage blocked */ }
+      return rates;
+    },
+    initialData: saved || undefined,
+    initialDataUpdatedAt: saved?.updatedAt,
+    staleTime: env.ratesRefreshMs,
     refetchInterval: env.ratesRefreshMs,
-    staleTime: env.ratesRefreshMs / 2,
-    retry: 2,
-    retryDelay: (attempt) => Math.min(1000 * 2 ** attempt, 8000),
+    refetchOnWindowFocus: false,
+    retry: false,
   });
-
-  return {
-    rates: q.data || FALLBACK_RATES,
-    isLive: Boolean(q.data),
-    isLoading: q.isLoading,
-    isStale: q.isError && Boolean(q.data), // last refresh failed, showing the previous live value
-    isFallback: !q.data && !q.isLoading,
-    updatedAt: q.data?.updatedAt || null,
-  };
+  return { rates: q.data || FALLBACK_RATES, isLive: Boolean(q.data), isLoading: q.isLoading, updatedAt: q.data?.updatedAt || null };
 }

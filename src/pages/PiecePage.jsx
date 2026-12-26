@@ -1,12 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { MessageCircle, Phone, ArrowLeft, BadgeCheck } from 'lucide-react';
+import { MessageCircle, ChevronLeft, ChevronRight, X, Plus, Minus } from 'lucide-react';
 import { TLink } from '@/components/ui/Curtain';
 import PieceCard from '@/components/ui/PieceCard';
 import { PRODUCTS } from '@/data/products';
 import { calculatePrice, formatINR } from '@/utils/pricing';
 import { useRates } from '@/hooks/useRates';
-import { SHOP, waLink } from '@/config/shop';
+import Description from '@/components/product/Description';
+import EnquiryModal from '@/components/product/EnquiryModal';
 
 export default function PiecePage() {
   const { id } = useParams();
@@ -14,7 +15,11 @@ export default function PiecePage() {
   const { rates } = useRates(); // keeps the price in step with today's rates
   const gallery = p ? [p.image, ...(p.gallery || []).filter((g) => g !== p.image)] : [];
   const [idx, setIdx] = useState(0);
-  useEffect(() => setIdx(0), [id]);
+  const [zoom, setZoom] = useState(0); // 0 = closed, otherwise scale
+  const [tab, setTab] = useState('detail');
+  const [ask, setAsk] = useState(false);
+  useEffect(() => { setIdx(0); setZoom(0); setTab('detail'); setAsk(false); }, [id]);
+  const step = (d) => setIdx((i) => (i + d + gallery.length) % gallery.length);
 
   if (!p) {
     return (
@@ -27,54 +32,73 @@ export default function PiecePage() {
 
   const price = calculatePrice(p);
   const related = PRODUCTS.filter((x) => x.category === p.category && x.id !== p.id).concat(PRODUCTS.filter((x) => x.category !== p.category)).slice(0, 4);
-  const specs = [
-    ['Collection', `${p.category}, ${p.subCategory}`],
-    ['Purity', p.purity],
-    ['Weight', `${p.weightGrams} g`],
-    ['Making charge', `${p.makingChargePct}%`],
-    ['Product code', p.sku],
-    ['Hallmark', p.category === 'Silver' ? '92.5 stamped' : 'BIS hallmark, HUID'],
+  const detail = [
+    ['Metal', `${p.purity} ${p.category}`], ['Weight', `${p.weightGrams} g`], ['Category', p.subCategory],
+    ['Product code', p.sku], ['Hallmark', p.category === 'Silver' ? '92.5 stamped' : 'BIS hallmark, HUID'],
   ];
-  const ask = `Hello ${SHOP.name}, I would like to see "${p.name}" (${p.sku}) at the showroom. Please keep it aside for me.`;
+  const breakup = [
+    [`Metal (${p.weightGrams} g × ${formatINR(price.ratePerGram)})`, formatINR(price.metalValue)], ['Stone value', formatINR(price.stoneValue)],
+    [`Making charge (${p.makingChargePct}%)`, formatINR(price.makingCharge)], ['GST (3%)', formatINR(price.gst)], ['Total', formatINR(price.finalPrice)],
+  ];
+  const arrows = (
+    <>
+      {[[-1, ChevronLeft, 'left-3', 'Previous photo'], [1, ChevronRight, 'right-3', 'Next photo']].map(([d, Icon, pos, label]) => (
+        <button key={d} type="button" onClick={() => step(d)} aria-label={label} className={`absolute top-1/2 ${pos} -translate-y-1/2 rounded-full bg-black/15 p-2 text-ink`}><Icon className="h-5 w-5" /></button>
+      ))}
+    </>
+  );
 
   return (
-    <div className="bg-pearl pb-24 pt-32">
-      <div className="mx-auto max-w-[1360px] px-5 sm:px-8">
-        <TLink to={`/collections?category=${encodeURIComponent(p.category)}`} className="ulink mb-8 inline-flex items-center gap-2 text-sm text-ink/70"><ArrowLeft className="h-4 w-4" />{p.category}</TLink>
-        <div className="grid items-start gap-12 lg:grid-cols-[1fr_1fr] lg:gap-20">
+    <div key={p.id} className="bg-pearl pb-24 pt-32">
+      <div className="mx-auto max-w-[1240px] px-5 sm:px-8">
+        <nav aria-label="Breadcrumb" className="mb-6 flex flex-wrap gap-2 text-sm text-ink/70">
+          <TLink to="/">Home</TLink>/<TLink to={`/collections?category=${encodeURIComponent(p.category)}`}>{p.category}</TLink>/<span className="text-ink">{p.name}</span>
+        </nav>
+        <div className="grid items-start gap-10 lg:grid-cols-2">
           <div>
-            <div className="arch relative mx-auto aspect-[4/5] max-w-[560px] overflow-hidden bg-sage ring-1 ring-steel/30" style={{ boxShadow: '0 0 120px rgba(91,115,137,0.18)' }}>
-              <img key={gallery[idx]} src={gallery[idx]} alt={p.name} className="img-swap h-full w-full object-cover" />
-              <div className="pointer-events-none absolute inset-x-0 top-0 h-1/2" style={{ background: 'radial-gradient(ellipse 60% 100% at 50% 0%, rgba(244,224,170,0.35), transparent 70%)', mixBlendMode: 'screen' }} />
+            <div className="relative aspect-square overflow-hidden rounded-2xl bg-white">
+              <button type="button" onClick={() => setZoom(1)} className="h-full w-full cursor-zoom-in" aria-label="Zoom photo"><img src={gallery[idx]} alt={p.name} className="h-full w-full object-contain" /></button>
+              {gallery.length > 1 && arrows}
             </div>
-            {gallery.length > 1 && (
-              <div className="mt-6 flex justify-center gap-3">
-                {gallery.map((g, i) => (
-                  <button key={g} type="button" onClick={() => setIdx(i)} aria-label={`View photo ${i + 1}`} aria-pressed={i === idx}
-                    className={`h-16 w-14 overflow-hidden rounded-t-full ring-1 transition ${i === idx ? 'ring-steel' : 'opacity-60 ring-steel/30 hover:opacity-100'}`}>
-                    <img src={g} alt="" className="h-full w-full object-cover" />
-                  </button>
-                ))}
-              </div>
-            )}
+            <div className="mt-3 text-sm text-ink/60">{idx + 1} / {gallery.length}</div>
+            <div className="mt-3 flex gap-3">
+              {gallery.map((g, i) => (
+                <button key={g} type="button" onClick={() => setIdx(i)} aria-label={`View photo ${i + 1}`} aria-pressed={i === idx} className={`h-20 w-20 overflow-hidden rounded-lg border-2 ${i === idx ? 'border-velvet' : 'border-transparent'}`}><img src={g} alt="" className="h-full w-full object-cover" /></button>
+              ))}
+            </div>
           </div>
 
-          <div className="lg:sticky lg:top-32">
-            <h1 className="text-5xl leading-[1.02] text-ink sm:text-6xl">{p.name}</h1>
-            <p className="mt-6 max-w-lg text-[15px] leading-relaxed text-ink/70">{p.description}</p>
+          <div>
+            <h1 className="text-4xl leading-tight text-ink sm:text-5xl">{p.name}</h1>
+            <div className="mt-3 text-sm text-ink/70">{p.purity} {p.subCategory} | Code: {p.sku}</div>
+            <div className="mt-5 text-3xl text-ink">{formatINR(price.finalPrice)} <s className="ml-2 text-lg text-ink/45">{formatINR(price.mrpPrice)}</s></div>
+            <div className="mt-1 text-sm text-ink/60">Inclusive of GST. Follows today's {rates.source === 'fallback' ? 'board' : rates.source} rate.</div>
+            <button type="button" onClick={() => setAsk(true)} className="mt-6 flex w-full items-center justify-center gap-2 rounded-full bg-[#1f7a4a] py-4 text-white"><MessageCircle className="h-5 w-5" />Enquire on WhatsApp</button>
 
-            <dl className="mt-10 divide-y divide-champagne/15 border-y border-steel/15 text-sm">
-              {specs.map(([k, v]) => (
-                <div key={k} className="flex justify-between gap-6 py-3.5"><dt className="text-ink/55">{k}</dt><dd className="text-right text-ink">{v}</dd></div>
+            <div className="mt-8 grid grid-cols-2 rounded-full border border-ink/15 bg-white text-sm">
+              {[['detail', 'Product detail'], ['price', 'Price breakup']].map(([k, label]) => (
+                <button key={k} type="button" onClick={() => setTab(k)} aria-pressed={tab === k} className={`rounded-full py-3 ${tab === k ? 'bg-velvet text-white' : 'text-ink'}`}>{label}</button>
               ))}
-            </dl>
-
-            <div className="mt-9 flex flex-wrap gap-4">
-              <a href={waLink(ask)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 rounded-full bg-steel px-7 py-3.5 text-sm font-medium text-pearl shadow-[0_10px_24px_-10px_rgba(91,115,137,.7)] transition hover:bg-steelDeep"><MessageCircle className="h-4 w-4" />Keep it aside for me</a>
-              <a href={SHOP.phoneHref} className="inline-flex items-center gap-2 rounded-full border border-steel/60 px-7 py-3.5 text-sm text-steel transition hover:bg-steel/10"><Phone className="h-4 w-4" />Call the showroom</a>
             </div>
+            <dl className="mt-4 rounded-2xl bg-white px-5 text-sm">
+              {(tab === 'detail' ? detail : breakup).map(([k, v]) => <div key={k} className="flex justify-between gap-6 border-b border-ink/5 py-3"><dt className="text-ink/60">{k}</dt><dd className="text-right text-ink">{v}</dd></div>)}
+            </dl>
+            <Description text={p.description} />
           </div>
         </div>
+
+        {zoom > 0 && (
+          <div className="fixed inset-0 z-50 bg-white" role="dialog" aria-modal="true" aria-label="Photo zoom">
+            <div className="h-full overflow-auto"><img src={gallery[idx]} alt={p.name} style={{ width: `${zoom * 100}%`, height: `${zoom * 100}%`, maxWidth: 'none' }} className="object-contain" /></div>
+            {arrows}
+            <div className="absolute right-4 top-4 flex gap-4 rounded-full bg-white p-2 text-ink">
+              <button type="button" aria-label="Zoom in" onClick={() => setZoom((z) => Math.min(3, z + 0.5))}><Plus /></button>
+              <button type="button" aria-label="Zoom out" onClick={() => setZoom((z) => Math.max(1, z - 0.5))}><Minus /></button>
+              <button type="button" aria-label="Close zoom" onClick={() => setZoom(0)}><X /></button>
+            </div>
+          </div>
+        )}
+        {ask && <EnquiryModal product={p} price={price} rates={rates} onClose={() => setAsk(false)} />}
 
         <section className="mt-28" aria-labelledby="rel-h">
           <h2 id="rel-h" className="mb-10 text-4xl text-ink sm:text-5xl">Also in the showroom</h2>
